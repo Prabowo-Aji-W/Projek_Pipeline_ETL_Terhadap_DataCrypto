@@ -1,0 +1,36 @@
+project: etl-lstm-kline-binance
+seed: 42
+profile: smoke            # smoke | ringan | ringan_xgb | pilot | full  (lihat profiles di bawah)
+paths: {data_dir: data, results_dir: results, logs_dir: logs}
+data:
+  symbols: [ADAUSDT, BNBUSDT, BTCUSDT, ETHUSDT, LTCUSDT, XRPUSDT]
+  start: "2021-01-01"
+  end: "2026-01-01"        # eksklusif -> sampai 31 Des 2025 23:00 UTC (43.824 slot/aset)
+binance:
+  base_urls: [https://api.binance.com, https://data-api.binance.vision]
+  limit: 1000
+  max_retries: 5
+  overlap_slots: 24        # tumpang tindih watermark (proposal 3.2.1)
+  weight_soft_limit: 4000
+  sleep_between_requests: 0.2
+validation: {r8_tolerance: 0.001, timeliness_tau_minutes: 5}
+alerts: {completeness_min: 0.999, validity_min: 0.999, quarantine_max: 0.01}
+anomaly: {if_n_estimators: 100, if_contamination: 0.01, stat_rule_z: 5.0, detect_train_end: "2023-01-01", rules_include_r8: true}
+walkforward: {first_test_start: "2023-01-01", n_folds: 6, fold_months: 6, val_months: 3}
+injection:
+  levels: [0.01, 0.05, 0.10]
+  scenarios: [G1, G2, G3, G4]
+  sigma_window: 168
+  g4a_depth: [0.005, 0.02]
+  g4b_k: [3, 8]
+  g4c_factor: [5, 20]
+  sensitivity:                 # dua rentang alternatif besaran G4 (proposal 3.2.2)
+    r1: {g4b: [2, 5], g4c: [2, 8]}
+    r2: {g4b: [5, 12], g4c: [10, 40]}
+stats: {bootstrap_resamples: 1000, block_hours: 24, alpha: 0.05, nw_lags: auto, adf: true}
+profiles:
+  smoke:   {assets: [BTCUSDT], scenarios: [G1, G4], levels: [0.05], inj_seeds: 1, model_seeds: 1, folds: [0], models: [naive, xgboost, lstm], ablation: false, max_epochs: 3}
+  ringan_xgb: {assets: [BTCUSDT], scenarios: [G1, G2, G3, G4], levels: [0.05], inj_seeds: 1, model_seeds: 1, folds: [0, 2, 5], models: [naive, xgboost], ablation: false, max_epochs: 20}   # tanpa LSTM (bila torch bermasalah)
+  ringan:  {assets: [BTCUSDT], scenarios: [G1, G2, G3, G4], levels: [0.05], inj_seeds: 1, model_seeds: 1, folds: [0, 2, 5], models: [naive, xgboost, lstm], ablation: false, max_epochs: 20}
+  pilot:   {assets: [BTCUSDT, ETHUSDT], scenarios: [G1, G2, G3, G4], levels: [0.01, 0.05, 0.10], inj_seeds: 2, model_seeds: 2, folds: null, models: [naive, xgboost, lstm], ablation: true, sensitivity: true, max_epochs: 50}
+  full:    {assets: [ADAUSDT, BNBUSDT, BTCUSDT, ETHUSDT, LTCUSDT, XRPUSDT], scenarios: [G1, G2, G3, G4], levels: [0.01, 0.05, 0.10], inj_seeds: 5, model_seeds: 5, folds: null, models: [naive, xgboost, lstm], ablation: true, sensitivity: true, max_epochs: 50}

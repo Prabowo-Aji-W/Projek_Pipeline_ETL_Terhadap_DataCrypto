@@ -1,0 +1,10 @@
+services:
+  pipeline:                      # menjalankan ingestion inkremental + silver terjadwal (cron)
+    build: .
+    volumes: [./data:/app/data, ./results:/app/results, ./logs:/app/logs]
+    env_file: [.env]             # opsional; salin dari .env.example
+  dashboard:                     # dashboard hanya-baca di http://localhost:8501
+    build: .
+    command: streamlit run dashboard/app.py --server.address 0.0.0.0
+    ports: ["8501:8501"]
+    volumes: [./data:/app/data:ro, ./results:/app/results:ro, ./logs:/app/logs:ro]

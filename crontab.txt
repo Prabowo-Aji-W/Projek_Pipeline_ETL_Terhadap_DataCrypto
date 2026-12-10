@@ -1,0 +1,2 @@
+# Run inkremental tiap jam (menit ke-5, setelah kline jam sebelumnya tutup)
+5 * * * * cd /app && python run_pipeline.py --stages ingest,silver >> /app/logs/cron.log 2>&1

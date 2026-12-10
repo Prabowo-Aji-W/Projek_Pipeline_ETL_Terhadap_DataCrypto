@@ -1,0 +1,21 @@
+frozen: true
+L: 48
+lstm:
+  layers: 1
+  units: 64
+  lr: 0.001
+  batch: 256
+  patience: 5
+  dropout: 0.0
+xgboost:
+  n_estimators: 300
+  max_depth: 3
+  learning_rate: 0.05
+  subsample: 0.8
+  colsample_bytree: 0.8
+tuned_on:
+  asset: BTCUSDT
+  variant: V2
+  fold: 0
+  primary_model: lstm
+  criterion: val_mae_ret
